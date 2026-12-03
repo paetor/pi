@@ -68,31 +68,32 @@ export interface VisualLinePreviewOptions {
  */
 export class VisualLinePreview implements Component {
 	private options: VisualLinePreviewOptions;
-	private cachedWidth: number | undefined;
-	private cachedLines: string[] | undefined;
+	// Mouse hit-testing and painting can alternate between two layout widths.
+	private readonly cache = new Map<number, string[]>();
 
 	constructor(options: VisualLinePreviewOptions) {
 		this.options = options;
 	}
 
 	render(width: number): string[] {
-		if (this.cachedLines === undefined || this.cachedWidth !== width) {
+		let result = this.cache.get(width);
+		if (result === undefined) {
 			const { text, maxVisualLines, keep, formatHint } = this.options;
 			const preview = truncateToVisualLines(text, maxVisualLines, width, 0, keep);
 			const lines = preview.visualLines;
 			if (preview.skippedCount > 0) {
 				const hint = truncateToWidth(formatHint(preview.skippedCount), width, "...");
-				this.cachedLines = keep === "start" ? [...lines, hint] : [hint, ...lines];
+				result = keep === "start" ? [...lines, hint] : [hint, ...lines];
 			} else {
-				this.cachedLines = lines;
+				result = lines;
 			}
-			this.cachedWidth = width;
+			if (this.cache.size === 2) this.cache.delete(this.cache.keys().next().value!);
+			this.cache.set(width, result);
 		}
-		return this.cachedLines;
+		return result;
 	}
 
 	invalidate(): void {
-		this.cachedWidth = undefined;
-		this.cachedLines = undefined;
+		this.cache.clear();
 	}
 }
