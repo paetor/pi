@@ -2264,7 +2264,13 @@ describe("builds that overlap, discoveries during builds, replaced directories (
 		try {
 			const applying = plugins.apply(steps, context);
 			await reads.reached.promise;
+			// Observe this save before starting the newer build. A buffered file event delivered
+			// during the retry would correctly leave another dirty mark.
+			const watcher = plugins.state as unknown as PluginWatcher;
+			const generation = () => watcher.snapshot(["@b/reader"]).plugins.get("@b/reader")!;
+			const beforeSave = generation();
 			await writeFile(join(dir, "worker.ts"), 'export default "VALUE_NEW_WORKER";');
+			await waitFor(() => expect(generation()).toBeGreaterThan(beforeSave));
 			// The first worker: its build of the reader's worker facet is newer than the apply's.
 			await plugins.scripts("worker", context);
 			reads.resume.resolve();
