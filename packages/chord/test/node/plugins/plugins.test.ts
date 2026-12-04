@@ -2013,6 +2013,8 @@ describe("copied contracts and removed plugins (ERNDL-1292, D98 Q3, D60 Q-13)", 
 		// The plugin returns: the next apply builds its reader again, and its mark clears.
 		await writePlugin(a, "polls", "@a/polls", { "contract.ts": pollsContract(2, "back") });
 		await waitFor(() => expect(plugins.state.value.set).toBe(true));
+		// The manifest and the copied contract can arrive in separate FSEvents batches.
+		await settleFileEvents();
 		const back = await plugins.apply(steps, context);
 		expect(back.steps.map(({ hosts }) => reportOf(hosts).plugins.changed)).toEqual([["@a/near"]]);
 		expect((await server.get(Shown, {}, context)).label.value).toBe("back v2");

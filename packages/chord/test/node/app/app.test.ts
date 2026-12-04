@@ -25,6 +25,7 @@ import { BACKGROUND_CONTEXT as context, withAbortSignal } from "../../../src/con
 import { arr, hostKind, local, method, obj, remote, str, unknown } from "../../../src/contracts/index.ts";
 import { ChordError } from "../../../src/data/index.ts";
 import { invalid } from "../../../src/data/internal.ts";
+import * as archive from "../../../src/node/app/archive.ts";
 import { addressParam, HostData } from "../../../src/node/app/data.ts";
 import { AppInfo, type AppOptions } from "../../../src/node/app/index.ts";
 import { PluginWatcher } from "../../../src/node/plugins/watcher.ts";
@@ -1002,36 +1003,37 @@ describe("export and import per address", () => {
 		const base = await tempDir();
 		const root = join(base, "plugins");
 		await writePlugin(root, "notes", "@test/notes", NOTES_PLUGIN);
-		const { app, dataDir } = await testApp({ root, withWorkers: true });
+		const { app } = await testApp({ root, withWorkers: true });
 		const notes = await app.host.get(Notes, { id: "p1" }, context);
 		await notes.write("one", context);
 		notes.release();
 		const workers = app.workers.get("project")!;
 		await workers.stop(Project({ id: "p1" }), context);
 		await workers.retry(Project({ id: "p1" }), context);
-		// A large file makes the pack take a while.
-		const files = join(dataDir, "workers", "project", "project%7Cp1", "files");
-		await mkdir(files, { recursive: true });
-		await writeFile(join(files, "big.bin"), new Uint8Array(200 * 1024 * 1024));
 		const status = () =>
 			(workers.state.value as Record<string, { status: string } | undefined>)["project|p1"]?.status;
 		expect(status()).toBeUndefined();
-		let done = false;
-		const exporting = app.exportData(Project({ id: "p1" }), join(base, "p1.tar"), context).then(() => {
-			done = true;
+		// Pause inside the actual packing critical section, not during server staging or cleanup.
+		const packing = Promise.withResolvers<void>();
+		const resume = Promise.withResolvers<void>();
+		const pack = archive.packData;
+		const spy = vi.spyOn(archive, "packData").mockImplementationOnce(async (...args) => {
+			packing.resolve();
+			await resume.promise;
+			await pack(...args);
+			expect(status()).toBe("starting");
 		});
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		const exporting = app.exportData(Project({ id: "p1" }), join(base, "p1.tar"), context);
+		await packing.promise;
 		const holder = app.host.get(Notes, { id: "p1" }, context);
-		let heldWhileExporting = false;
-		let ranWhileExporting = false;
-		while (!done) {
-			heldWhileExporting ||= status() === "starting";
-			ranWhileExporting ||= status() === "running";
-			await new Promise((resolve) => setTimeout(resolve, 5));
+		try {
+			await waitFor(() => expect(status()).toBe("starting"));
+		} finally {
+			resume.resolve();
+			spy.mockRestore();
 		}
 		await exporting;
 		const ref = await holder;
-		expect([heldWhileExporting, ranWhileExporting]).toEqual([true, false]);
 		expect(ref.text.value).toBe("one");
 		ref.release();
 		await app.close(context);
