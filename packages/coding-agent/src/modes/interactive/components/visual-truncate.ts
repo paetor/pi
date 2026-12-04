@@ -7,7 +7,7 @@ import { type Component, Text, truncateToWidth } from "@earendil-works/pi-tui";
 
 export interface VisualTruncateResult {
 	/** The visual lines to display */
-	visualLines: string[];
+	visualLines: readonly string[];
 	/** Number of visual lines that were skipped (hidden) */
 	skippedCount: number;
 }
@@ -69,13 +69,13 @@ export interface VisualLinePreviewOptions {
 export class VisualLinePreview implements Component {
 	private options: VisualLinePreviewOptions;
 	// Mouse hit-testing and painting can alternate between two layout widths.
-	private readonly cache = new Map<number, string[]>();
+	private readonly cache = new Map<number, readonly string[]>();
 
 	constructor(options: VisualLinePreviewOptions) {
 		this.options = options;
 	}
 
-	render(width: number): string[] {
+	render(width: number): readonly string[] {
 		let result = this.cache.get(width);
 		if (result === undefined) {
 			const { text, maxVisualLines, keep, formatHint } = this.options;

@@ -3,10 +3,10 @@
   "kind": "pi",
   "repository": "paetor/pi",
   "upstream": "earendil-works/pi",
-  "upstreamVersion": "1.5.2",
-  "upstreamBase": "b4afdddf44e059c67ccf5097e5317d913521b470",
+  "upstreamVersion": "1.8.0",
+  "upstreamBase": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
   "modelDataSource": {
-    "version": "1.5.2",
-    "sha256": "da14b72e5d674959b64fc541e4a9241ac9fcdfa243431479119d3edb598b2231"
+    "version": "1.8.0",
+    "sha256": "ab0e8903c835ef4631e341049cefb4fd713cd1aaf6a5a3bb783a4b0d7f637d6e"
   }
 }
