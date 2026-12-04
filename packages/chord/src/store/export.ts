@@ -178,7 +178,7 @@ async function* puts(
 		.join(", ");
 	const order = key.map(quote).join(", ");
 	// The selected tables have a host column of the key's kind.
-	const host = selection.kind === "host" ? [`${quote(hostColumn(record, kindOfKey(selection.key))!)} = ?`] : [];
+	const host = selection.kind === "host" ? [`${quote(hostColumn(record, kindOfKey(selection.key))!)} = +?`] : [];
 	const hostParams = selection.kind === "host" ? [selection.key] : [];
 	let after: SqliteValue[] | undefined;
 	do {

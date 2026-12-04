@@ -271,11 +271,11 @@ export class SqliteStorage implements Storage {
 		const clauses = [scan.clause];
 		const params: SqliteValue[] = [scan.param];
 		if (query.ownerConversationId !== undefined) {
-			clauses.push("owner_conversation_id = ?");
+			clauses.push("owner_conversation_id = +?");
 			params.push(query.ownerConversationId);
 		}
 		if (query.ownerTaskId !== undefined) {
-			clauses.push("owner_task_id = ?");
+			clauses.push("owner_task_id = +?");
 			params.push(query.ownerTaskId);
 		}
 		params.push(limit + 1);
@@ -368,11 +368,11 @@ export class SqliteStorage implements Storage {
 			const row =
 				upper === undefined
 					? await this.db.get<JsonRow>(
-							`SELECT record FROM ${this.schema.tables.entries} WHERE conversation_id = ? AND head IS NOT NULL ORDER BY id DESC LIMIT 1`,
+							`SELECT record FROM ${this.schema.tables.entries} WHERE conversation_id = +? AND head IS NOT NULL ORDER BY id DESC LIMIT 1`,
 							conversation.id,
 						)
 					: await this.db.get<JsonRow>(
-							`SELECT record FROM ${this.schema.tables.entries} WHERE conversation_id = ? AND head IS NOT NULL AND id <= ? ORDER BY id DESC LIMIT 1`,
+							`SELECT record FROM ${this.schema.tables.entries} WHERE conversation_id = +? AND head IS NOT NULL AND id <= ? ORDER BY id DESC LIMIT 1`,
 							conversation.id,
 							upper,
 						);
@@ -396,7 +396,7 @@ export class SqliteStorage implements Storage {
 		if (after !== undefined) upper = Math.min(upper ?? Number.MAX_SAFE_INTEGER, after - 1);
 		const values: EntryRecord[] = [];
 		while (true) {
-			const clauses = ["conversation_id = ?"];
+			const clauses = ["conversation_id = +?"];
 			const params: SqliteValue[] = [conversation.id];
 			if (query.minEntryId !== undefined) {
 				clauses.push("id >= ?");
@@ -441,7 +441,7 @@ export class SqliteStorage implements Storage {
 		if (after !== undefined) lower = Math.max(lower ?? after + 1, after + 1);
 		const values: EntryRecord[] = [];
 		for (const segment of segments.reverse()) {
-			const clauses = ["conversation_id = ?"];
+			const clauses = ["conversation_id = +?"];
 			const params: SqliteValue[] = [segment.conversationId];
 			if (lower !== undefined) {
 				clauses.push("id >= ?");
@@ -480,23 +480,23 @@ export class SqliteStorage implements Storage {
 		const clauses = [scan.clause];
 		const params: SqliteValue[] = [scan.param];
 		if (query.conversationId !== undefined) {
-			clauses.push("conversation_id = ?");
+			clauses.push("conversation_id = +?");
 			params.push(query.conversationId);
 		}
 		if (query.kind !== undefined) {
-			clauses.push("kind = ?");
+			clauses.push("kind = +?");
 			params.push(query.kind);
 		}
 		if (query.status !== undefined) {
-			clauses.push("status = ?");
+			clauses.push("status = +?");
 			params.push(query.status);
 		}
 		if (query.abortRequested !== undefined) {
-			clauses.push("abort_requested = ?");
+			clauses.push("abort_requested = +?");
 			params.push(query.abortRequested ? 1 : 0);
 		}
 		if (query.background !== undefined) {
-			clauses.push("background = ?");
+			clauses.push("background = +?");
 			params.push(query.background ? 1 : 0);
 		}
 		params.push(limit + 1);
@@ -529,11 +529,11 @@ export class SqliteStorage implements Storage {
 		const clauses = [scan.clause];
 		const params: SqliteValue[] = [scan.param];
 		if (query.conversationId !== undefined) {
-			clauses.push("conversation_id = ?");
+			clauses.push("conversation_id = +?");
 			params.push(query.conversationId);
 		}
 		if (query.status !== undefined) {
-			clauses.push("status = ?");
+			clauses.push("status = +?");
 			params.push(query.status);
 		}
 		params.push(limit + 1);
@@ -598,10 +598,10 @@ export class SqliteStorage implements Storage {
 	): Promise<Page<DocumentRecord, Cursor>> {
 		this.assertOpen();
 		const scope = scopeColumns(query.scope);
-		const clauses = ["scope_kind = ?", "owner_id = ?", "id > ?"];
+		const clauses = ["scope_kind = +?", "owner_id = +?", "id > ?"];
 		const params: SqliteValue[] = [scope.scopeKind, scope.ownerId, cursorId(cursor) ?? -1];
 		if (query.kind !== undefined) {
-			clauses.push("kind = ?");
+			clauses.push("kind = +?");
 			params.push(query.kind);
 		}
 		if (query.at === "current") {

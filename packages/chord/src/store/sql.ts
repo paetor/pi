@@ -355,5 +355,7 @@ export function whereSql(node: WhereNode, params: SqliteValue[], render: Conditi
 		readonly [string, string | number | boolean],
 	];
 	params.push(toSqlite(value));
-	return `${name(column)} ${COMPARISONS[op]} ?`;
+	// SQLite 3.54 inspects a bare indexed equality parameter and recompiles on rebind.
+	// Unary plus on the parameter preserves its value and keeps the column indexable.
+	return `${name(column)} ${COMPARISONS[op]} ${op === "eq" ? "+?" : "?"}`;
 }
