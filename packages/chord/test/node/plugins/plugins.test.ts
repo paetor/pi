@@ -2213,6 +2213,8 @@ describe("builds that overlap, discoveries during builds, replaced directories (
 		expect(plugins.state.value.dirty).toEqual(["@a/reader"]);
 		await writePlugin(a, "polls", "@a/polls", { "contract.ts": titled("VALUE_PLUGIN") });
 		await waitFor(() => expect(plugins.state.value.set).toBe(true));
+		// The manifest's event can precede the copied contract's event.
+		await settleFileEvents();
 		await plugins.apply([noHosts], context);
 		expect(shows()).toBe("VALUE_PLUGIN");
 		expect(plugins.state.value.dirty).toEqual([]);
@@ -2484,6 +2486,8 @@ describe("end to end: a server and a worker", () => {
 
 		await writeFile(join(root, "notes", "label.ts"), 'export const label = "v2";\n');
 		await waitFor(() => expect(plugins.state.value).toMatchObject({ dirty: ["@test/notes"] }));
+		// A queued event from the same save must not simulate an edit during the rollout.
+		await settleFileEvents();
 		const rolled = await plugins.rollout(steps, await plugins.build(plugins.state.value.dirty, context), context);
 		expect(
 			rolled.steps.map(({ name, hosts }) => [name, reportOf(hosts).plugins.changed, reportOf(hosts).objects]),
