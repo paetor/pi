@@ -1415,7 +1415,8 @@ export class InteractiveMode {
 	}
 
 	private async checkForPackageUpdates(): Promise<string[]> {
-		if (process.env.PI_OFFLINE) {
+		// Managed fork updates are operator-initiated. Leave explicit package updates online.
+		if (process.env.PI_OFFLINE || process.env.PI_FORK_HOME) {
 			return [];
 		}
 
