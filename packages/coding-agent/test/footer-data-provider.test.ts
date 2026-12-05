@@ -77,6 +77,20 @@ function createReftableWorktree(tempDir: string): WorktreeFixture {
 	return { worktreeDir, reftableDir };
 }
 
+// Keep the registered EventEmitter listeners for synthetic events, but stop OS delivery.
+// A late fixture-creation event otherwise races virtual time and appears as a fourth change.
+async function finishWatcherSetup(provider: FooterDataProvider): Promise<void> {
+	const watchers = provider as unknown as Record<
+		"headWatcher" | "reftableWatcher" | "reftableTablesListWatcher",
+		FSWatcher
+	>;
+	watchers.headWatcher.close();
+	watchers.reftableWatcher.close();
+	watchers.reftableTablesListWatcher.close();
+	await vi.advanceTimersByTimeAsync(501);
+	vi.mocked(execFile).mockClear();
+}
+
 function emitReftableChange(provider: FooterDataProvider): void {
 	const { reftableWatcher } = provider as unknown as { reftableWatcher: FSWatcher | null };
 	expect(reftableWatcher).not.toBeNull();
@@ -182,6 +196,7 @@ describe("FooterDataProvider reftable branch detection", () => {
 		const provider = new FooterDataProvider(worktreeDir);
 		try {
 			expect(provider.getGitBranch()).toBe("main");
+			await finishWatcherSetup(provider);
 			vi.mocked(spawnSync).mockClear();
 			const onBranchChange = vi.fn();
 			provider.onBranchChange(onBranchChange);
@@ -207,7 +222,7 @@ describe("FooterDataProvider reftable branch detection", () => {
 		const provider = new FooterDataProvider(worktreeDir);
 		try {
 			expect(provider.getGitBranch()).toBe("main");
-			vi.mocked(execFile).mockClear();
+			await finishWatcherSetup(provider);
 
 			emitReftableChange(provider);
 			emitReftableChange(provider);
