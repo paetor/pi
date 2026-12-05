@@ -26,9 +26,10 @@ describe.skipIf(process.platform === "win32")("issue #11613 bash timeout after t
 	}
 
 	it("reports the shell's exit code when background processes kept writing until the timeout", async () => {
-		// Pace output with builtins: spawning sleep for every tick can leave a gap longer than the pipe idle grace.
+		// Keep one writer alive, sleeping between bytes without a busy loop or a new process per tick.
+		// The shell reads its readiness byte on a separate pipe before exiting; stdout stays with the tool.
 		const message = await runExpectingTimeout(
-			"(while true; do echo tick; for ((i=0; i<2000; i++)); do :; done; done) & sleep 0.2; echo boom >&2; exit 3",
+			`exec 3>&1; read -r ready < <(node -e 'const fs = require("node:fs"); fs.writeSync(3, "x"); console.log("ready"); setInterval(() => fs.writeSync(3, "x"), 5)'); sleep 0.1; echo boom >&2; exit 3`,
 			1,
 		);
 		expect(message).toContain("boom");
